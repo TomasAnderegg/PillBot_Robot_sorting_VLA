@@ -189,7 +189,7 @@ Each (colour, compartment) combination is a cell. For each colour, one cell is h
 - The order of the 4 episodes within a round is random, so that the robot does not learn a rule about the order of the pills. The starting position of the robot has been randomized around the folded pose to avoid the folded pose problem.
 - Instead of recording consequently every task at once. I recorded every task consequently so I can a lighting of the environment evenly distributed.
 - Recorded episode where a pill is already inside a compartment but not the one on the task.
-- Recorded episode to simulate failure and recover from them (DART)
+- Recorded episode to simulate failure and recover from them
 
 ## Post-training:
 
@@ -222,11 +222,12 @@ As showns in the illustration, the loop has 3 blocks: the environment where the 
 Now with the new dataset (TomasAnderegg/so101_pill_sorting_v3), I made sure to vary a bit the starting pose around the folded pose. This results on an improvment both on simulation and on the real hardware of this problem. Now the robot move to accomplish its task whithout lagging or getting stuck on the folded pose.
 
 #### Visual understanding and Task understanding:
-Despite the fact the folded problem is fixed, the policy still struggles to grab the correct pill. After conducting 4 experiment with the task "Put the red pill in the circle compartment.", the robot grabbed the wrong pill all the time but succeed to put it on the correct compartment. This was observed during the deployment of the policy on my real hardware.
+Despite the fact the folded problem is fixed, the policy still struggles to grab the correct pill. After conducting 4 experiment with the task "Put the red pill in the circle compartment.", the robot grabbed the wrong pill all the time but succeed to put it on the correct compartment. This was observed during the deployment of the policy on my real hardware. Showing the robot has learned how to grab a pill and place it into the right compartment but struggles to identify the colours.
+
 
 However during the deployment on simulation, the robot couldn't do either task. This is probably due to the sim-to-real gap. To improve this, a dataset on simulation will be recorded and the policy will be retrained with both data: from the teleoperation and simulation.
 
-To assess the problem, I needed to test the policy to see if the problem was related to the task description or the visual content understanding. I took an episode selected 2 frames from that episode where the robot sees the environment with all the pills to assess its ability to detect the correct pill colour and go for it. And another frame where the robot has grabbed the pill and it is about to choose the compartment, this allows me to assess whether the robot take into account the task description. 
+To assess the problem, I needed to test the policy to see if the problem was related to the task description or the visual content understanding. I took an episode, selected 2 frames from that episode where the robot sees the environment with all the pills to assess its ability to detect the correct pill colour and go for it. And another frame where the robot has grabbed the pill and it is about to choose the compartment, this allows me to assess whether the robot take into account the task description. 
 
 <p align="center">
   <img src="../assets/idx_colour.png" width="49%">
@@ -254,7 +255,7 @@ Task colour changed: "Put the blue pill in the cross compartment."
 If the policy understand the task and understand the colour, the beheviour should change when changing the colour or compartment. By observing the first 2 plots about the compartment changes, we clearly see that the model adjust the joint value to the new compartment compared to the reference.
 Whereas for the colour, the policy does not seem to show this behaviour.
 
-To verify this assumption, I ran different ablations, where I tested the model by changing: 
+To verify this assumption, I ran different ablations as soon as the robot has a vision of all the pills at the beginning of an episode, where I tested the model by changing: 
 1. Varying the noise with the state values and task unchanged: over 5 different seeds.
 2. Changing the colour: "red" instead of "yellow" for episode 150
 3. Changing the compartment word
@@ -374,6 +375,8 @@ Now by comparing this method with the previous post-training method, by looking 
 | wrist_flex    | 0.76 | 0.80 | 4.59 | 3.84 |
 
 *Ratio of mean max-over-time |Δ| values from the two result tables. A ratio close to 1 means the colour word is hard to tell apart from seed noise (left columns) or from a meaningless rewording (right columns).*
+
+Since I have two suspects regarding my initial problem: language or vision, the LM post-training would allow the model to focus more on the words and I'd expect the model to react more on the word swap meaning a ratio that goes up. Since the results show the opposite, fine-tuning the LM did not solve the problem, the suspect might come from the vision side. This assumptions hold because I only consider the number of the cause being only the vision or the language. [Emukpere et al., 2026] also mentioned a third problem: layout shortcut where the robot has learned a shortcut according to the layout. But after inspecting the dataset, I controlled during the recording that the pills were randomly placed. This inspection was done eyeballing  during the recording and a more rigorous analysis of the dataset has to be done. Since the suspect might be the visual part, a similar experiment can be done: by taking the frame 150 from episode 150 again, a dataset which then apply a red-blue colour swap to this frame, taking the policy (`pill_sorting_expert_only_A100_big_data`), keeping the prompt and robot state fixed and analyzing the joints difference between the ground truth image and policy's prediciton for the swap image to see if the joints value change. If this experiment works, I am expecting the robot arm to reach the correct pill 
 
 No further experiments were done to solve this open problem. 
 

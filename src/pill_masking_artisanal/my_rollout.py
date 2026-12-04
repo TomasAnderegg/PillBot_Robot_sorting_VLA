@@ -44,12 +44,7 @@ def get_masked_observation(self) -> dict[str, Any]:
     obs = original_get_observation(self)
     
     image_bgr = cv2.cvtColor(obs["front"], cv2.COLOR_RGB2BGR)
-    global frame_count
-    
-    frame_count += 1
-    if frame_count % SAVE_EVERY == 0:
-        filename = f"{RUN_ID}_{TASK_COLOUR}_{frame_count:06d}.jpg"
-        cv2.imwrite(os.path.join(SAVE_DIR, filename), image_bgr)
+
     result = model.track(image_bgr, conf=0.25, agnostic_nms=True, persist=True, verbose=False)[0]
     coloured_img = colour_boxes(obs["front"], result, target_colour=TASK_COLOUR)
     if result.boxes.id is not None:      # at least one pill tracked in this frame
