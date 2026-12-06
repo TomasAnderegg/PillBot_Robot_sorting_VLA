@@ -341,7 +341,10 @@ This checkpoint is the one shown on the right of Figure 1, and it still stays cl
 
 #### Different post-training method 
 
-I wanted to test whether the policy's use of the colour word could be improved by continuing post-training from the previous checkpoint with the VLM unfrozen. In the expert-only run, only the action expert was trained, including the cross-attention projections through which it reads the VLM's keys and values. Unfreezing the VLM additionally lets the language-model layers adapt to the task which changes how the prompt and the image tokens are encoded before the expert reads them. Because these layers process both the text and the image tokens, this experiment alone cannot tell whether a failure comes from understanding the colour word or from finding the colour in the image.
+I wanted to test whether the policy's use of the colour word could be improved by continuing post-training from the previous checkpoint with the LM part of the model unfrozen. In the expert-only run, only the action expert was trained, including the cross-attention projections through which it reads the VLM's keys and values.
+
+For this experiment, the vision encoder was kept frozen while the LM was trained so the LM layers could adapt to the task. However, this method does not allow me to see if the language has improved the policy. Since the LM takes the vision embeddings, both kinds of information are mixed. The image tokens contain only what the frozen vision encoder extracted as well as the text embedding, meaning if colour is lost in the embedding of the vision encoder, it cannot be recovered. But if the policy still fails, it means improving the LM layers on the task's words does not change the ratio colour-noise and colour-verb. Since the vision encoder was frozen, it might be the main suspect.
+
 
 #### Results
 
@@ -366,7 +369,7 @@ For the wrist flex colour value, we notice the colour swap has more impact than 
 
 Now by comparing this method with the previous post-training method, by looking at the different analysis made for the 3 joint values, the result got slightly worse according to the table below. Concluding that this method did not help the model to understand better the colour word.
 
-**Colour-word sensitivity relative to noise and to the control: frozen VLM (`pill_sorting_expert_only_A100_big_data`) vs unfrozen VLM (`pill_sorting_vlm_unfrozen_A100`), episode 150, frame 150, 5 seeds**
+**Colour-word sensitivity relative to noise and to the control: frozen LM (`pill_sorting_expert_only_A100_big_data`) vs unfrozen LM (`pill_sorting_vlm_unfrozen_A100`), episode 150, frame 150, 5 seeds**
 
 | Joint | colour ÷ noise (frozen) | colour ÷ noise (unfrozen) | colour ÷ verb (frozen) | colour ÷ verb (unfrozen) |
 |---|---|---|---|---|
@@ -376,13 +379,16 @@ Now by comparing this method with the previous post-training method, by looking 
 
 *Ratio of mean max-over-time |Δ| values from the two result tables. A ratio close to 1 means the colour word is hard to tell apart from seed noise (left columns) or from a meaningless rewording (right columns).*
 
-Since I have two suspects regarding my initial problem: language or vision, the LM post-training would allow the model to focus more on the words and I'd expect the model to react more on the word swap meaning a ratio that goes up. Since the results show the opposite, fine-tuning the LM did not solve the problem, the suspect might come from the vision side. This assumptions hold because I only consider the number of the cause being only the vision or the language. [Emukpere et al., 2026] also mentioned a third problem: layout shortcut where the robot has learned a shortcut according to the layout. But after inspecting the dataset, I controlled during the recording that the pills were randomly placed. This inspection was done eyeballing  during the recording and a more rigorous analysis of the dataset has to be done. Since the suspect might be the visual part, a similar experiment can be done: by taking the frame 150 from episode 150 again, a dataset which then apply a red-blue colour swap to this frame, taking the policy (`pill_sorting_expert_only_A100_big_data`), keeping the prompt and robot state fixed and analyzing the joints difference between the ground truth image and policy's prediciton for the swap image to see if the joints value change. If this experiment works, I am expecting the robot arm to reach the correct pill 
+Since I have two suspects regarding my initial problem: language or vision, the LM post-training would let the LM layers adapt how they combine the words with the image and I'd expect the model to react more to the word swap meaning a ratio that goes up. Since the results show the opposite, fine-tuning the LM did not solve the problem, the suspect might be the frozen vision encoder. 
+
+This reasoning only holds if the cause is either the vision or the language and that there is no third cause. [Emukpere et al., 2026] also mentioned a third problem: layout shortcut where the robot has learned a shortcut according to the layout. I made sure during the recording that the pills were randomly placed. To test this directly: take a frame from the counterfactual dataset (`so101_pill_sorting_colour_cf_v2`) with a prompt asking for the red pill, apply a red-blue swap to this frame, feed it to `pill_sorting_expert_only_A100_big_data` policy with the prompt and the robot state unchanged and compare the policy's prediction for the original and the swapped image to see if the joints value change. First, the swap must have a measurable effect: the difference between the predictions for the original and the swapped image should be larger than $2\sigma$ of the seed noise. Second, to see where the arm goes, I compare the prediction with the recorded counterfactual episodes of the same layout as in Figure 1. If the vision encoder encodes colour, the prediction should be closest to the counterfactual episode of the pill now displayed as red (originally blue). If it does not, the prediction should stay closest to the counterfactual episode of the original red pill.
+
 
 No further experiments were done to solve this open problem. 
 
 #### Conclusion:
 
-Despite three experiments, the model struggles to detect the correct colour. [Emukpere et al., 2026] also mentioned this problem in their experiments. To carry on this project, as mentioned earlier, a YOLO model will be used to detect the correct pill according to the task and will mask the others. Since the model knows how to grasp, the YOLO model and the masking will allow the project to work.
+Despite three experiments, the model struggles to detect the correct colour. [Emukpere et al., 2026] also mentioned this problem in their experiments. To carry on this project, as mentioned earlier, I used a YOLO detector to find the correct pill according to the task and masked the others. Since the model knows how to grasp, the YOLO model and the masking the model ready for testing and evaluating...
 
 ### Visual Model
 
