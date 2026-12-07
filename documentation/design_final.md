@@ -328,7 +328,7 @@ I first used a T4 GPU with batch size 32 and no mixed precision. A 100 step test
 
 I then upgraded to an A100 with high RAM (12 CPUs). This let me match SmolVLA's batch size of 64, increase 'num_workers' to 10. The whole training took ~54min for the first configuration.
 
-For the second configuration, I replicated the post-training strategy from the SmolVLA paper: I post-trained the action expert over 20'000 steps with a dataset with a total of 242137 frames.
+For the third second, I replicated the post-training strategy from the SmolVLA paper: I post-trained the action expert over 20'000 steps with a dataset with a total of 242137 frames.
 
 For the third configuration, I started with the second configuration checkpoint to post-train the language model with the vision encoder frozen for an experiment.
 
@@ -418,8 +418,288 @@ gif: so101_tweaking_2_action0.gif
 
 ## 3. Experiments
 ### 3.1 Evaluation protocol
-### 3.2 Folded pose 
-### 3.3 Visual & task understanding  
+### 3.2 Folded pose
+
+I first evaluated the policy (first configuration of the table in Section 2.5) on a task the robot had never seen, to assess its understanding but the robot did not move at all from its folded pose. I then switched to a task it had been trained on: "Put the red pill in the circle compartment.". and ran into the same problem:
+
+<p align="center">
+  <img src="../assets/lora_first_video_folded_pose.gif" width="500">
+</p>
+gif: 
+lora_first_video_folded_pose.gif
+
+The robot stays in its folded pose and does not move at all. 3 runs gave the same results. I first thought it was a simulation problem so I deployed the policy on my real robot:
+
+<p align="center">
+  <img src="../assets/folded_real.gif" width="500">
+</p>
+gif: folded_real.gif
+
+The problem persists. As a first experiment, I compared the actions produced by the model with the human's actions. I selected 2 distinct frames of episode 0 (F150 and F625), computed the actions with the fine tuned model and compared them with the human's: both match within 2.3°:
+
+| Joint | F150 Policy | F150 Human | Diff | F625 Policy | F625 Human | Diff |
+|:------|------------:|-----------:|-----:|------------:|-----------:|-----:|
+| Pan (°) | 8.85 | 8.57 | 0.28 | 25.16 | 25.36 | 0.21 |
+| Lift (°) | -103.43 | -103.47 | 0.04 | 15.68 | 17.85 | 2.17 |
+| Elbow (°) | 97.49 | 97.05 | 0.44 | 6.72 | 7.12 | 0.40 |
+| Wrist flex (°) | 50.15 | 52.44 | 2.29 | 63.48 | 61.76 | 1.73 |
+| Wrist roll (°) | -104.86 | -106.33 | 1.47 | -82.71 | -82.86 | 0.15 |
+| Gripper | 0.97 | 1.16 | 0.19 | 13.10 | 13.37 | 0.27 |
+
+Frame 625 was chosen because the arm is far from the folded pose which makes it a good comparison point.
+
+This rule out a broken model. Analysing the dataset recordings, I then noticed that every episode I make starts and ends the robot in the folded pose, which makes it the most recorded pose in the whole dataset. I therefore made the robot start from a non folded pose by moving it slightly. For the same trained task, the robot then moved better than when trembling in the folded pose, both on the real robot and Mujoco:
+ 
+<p align="center">
+  <img src="../assets/not_folded_real_lora.gif" width="400">
+  <img src="../assets/lora_first_video_not_folded_pose_gpu.gif" width="400"> 
+</p>
+gifs: lora_first_video_not_folded_pose_gpu.gif and not_folded_real_lora.gif
+
+These tests show that the robot get stuck in the folded pose whereas starting from a non folded pose lets the policy produce actions. In simulation, the robot finally moves towards the pill to accomplish its task: "Put the red pill in the circle compartment.".
+
+Now with the new dataset (TomasAnderegg/so101_pill_sorting_v3), I made sure to vary a bit the starting pose around the folded pose. This results on an improvment both on simulation and on the real hardware of this problem. Now the robot move to accomplish its task whithout lagging or getting stuck on the folded pose.
+
+### 3.3 Visual & task understanding
+
+Despite the fact the folded problem is fixed, the policy still struggles to grab the correct pill. After conducting 4 experiment with the task "Put the red pill in the circle compartment.", the robot grabbed the wrong pill all the time but succeed to put it on the correct compartment. This was observed during the deployment of the policy on my real hardware. Showing the robot has learned how to grab a pill and place it into the right compartment but struggles to identify the colours.
+
+
+However during the deployment on simulation, the robot couldn't do either task. This is probably due to the sim-to-real gap. To improve this, a dataset on simulation will be recorded and the policy will be retrained with both data: from the teleoperation and simulation.
+
+To assess the problem, I needed to test the policy to see if the problem was related to the task description or the visual content understanding. I took an episode, selected 2 frames from that episode where the robot sees the environment with all the pills to assess its ability to detect the correct pill colour and go for it. And another frame where the robot has grabbed the pill and it is about to choose the compartment, this allows me to assess whether the robot take into account the task description. 
+
+<p align="center">
+  <img src="../assets/idx_colour.png" width="49%">
+  <img src="../assets/idx_comp.png" width="49%">
+</p>
+
+By loading the post-trained policy, extracting the state observation, task, visual observation and the correct actions produced I was able to spot the problem. Proceed to run the experiment with 3 different episodes and also by fixing the starting noise the action expert is using to only focus on those experiment and not take into account the random noise the action expert is starting with. The following figures only show for episode 150 for different frames:
+
+
+Task ref: "Put the yellow pill in the cross compartment."\
+Task compartment changed: "Put the yellow pill in the square compartment." 
+<p align="center">
+  <img src="../assets/comp_task_ref.png" width="49%">
+  <img src="../assets/comp_task_comp.png" width="49%">
+</p>
+
+
+Task ref: "Put the yellow pill in the cross compartment."\
+Task colour changed: "Put the blue pill in the cross compartment."
+<p align="center">
+  <img src="../assets/colour_task_ref.png" width="49%">
+  <img src="../assets/colour_task_colour.png" width="49%">
+</p>
+
+If the policy understand the task and understand the colour, the beheviour should change when changing the colour or compartment. By observing the first 2 plots about the compartment changes, we clearly see that the model adjust the joint value to the new compartment compared to the reference.
+Whereas for the colour, the policy does not seem to show this behaviour.
+
+To verify this assumption, I ran different ablations as soon as the robot has a vision of all the pills at the beginning of an episode, where I tested the model by changing: 
+1. Varying the noise with the state values and task unchanged: over 5 different seeds.
+2. Changing the colour: "red" instead of "yellow" for episode 150
+3. Changing the compartment word
+4. A meaningless word of the task: "Place" instead of "Put" 
+ 
+Beforehand, I tested the model's reproducibility by running the policy with the same image, same states, same task and same seed twice resulting in a deterministic ($\Delta = 0$) model. This allows me to avoid introducing noise to the analysis so that every difference in the ablations come from the thing I changed (seed or word), not from hidden randomness in the pipeline.
+
+The first ablation consists of comparing the policy with 5 different seeds. This allows me to determine the variability of the policy under different noise. This corresponds to the reference that I will compare the rest of the ablation with.
+
+The second ablation consists of swapping the colour word of the task with another. This analysis was done 5 times using 5 different seeds. Then I compared the gap between the reference curve with the colour swapped and take the maximum value. This captures whether the model reacts to the colour word. 
+
+Similarly, the third ablation swaps the compartment word of the task by replacing "cross" with "circle". This allows me to detect if the compartment word has an impact on the policy's prediction at this early stage of the episode. 
+
+Finally, the last one consists of swapping the verb word of the task by replacing "Put" by "Place". This ablation allows me to detect if by changing a meaningless word inside the task would affect the policy's prediction. Comparing this result and the colour swap would allow me to see if the colour word is meaningless or not.
+
+#### Results: task-swap ablation
+Results from episode 150 at the phase where the gripper is closed and empty, approaching the pills, frame 150 (t = 5.0 s), 5 seeds. Frame selected because the model is expected to take its colour decision as soon as it sees the coloured pills.
+
+Reference prompt: *"Put the yellow pill in the cross compartment."*
+
+| Joint | Noise (seed pairs, n=10) | Colour yellow→red (n=5) | Compartment cross→circle (n=5) | Verb Put→Place, control (n=5) |
+|---|---|---|---|---|
+| shoulder_pan  | 4.60 ± 1.21 | 1.09 ± 0.29 | 1.29 ± 0.13 | 0.79 ± 0.22 |
+| shoulder_lift | 7.69 ± 1.62 | **17.53 ± 4.96** | 2.33 ± 1.32 | 4.19 ± 1.43 |
+| elbow_flex    | 9.54 ± 2.27 | 10.09 ± 2.84 | 3.82 ± 1.05 | 2.87 ± 1.06 |
+| wrist_flex    | 8.06 ± 2.14 | 6.11 ± 0.98 | 1.30 ± 0.16 | 1.33 ± 0.10 |
+| wrist_roll    | 5.73 ± 1.52 | 1.44 ± 0.44 | 2.51 ± 0.77 | 1.29 ± 0.23 |
+| gripper       | 0.22 ± 0.04 | 0.09 ± 0.01 | 0.12 ± 0.02 | 0.09 ± 0.01 |
+
+*Values: maximum absolute difference over the 50-step action chunk between two predicted trajectories, mean $\pm$ std over pairs. Units: degrees (gripper: % opening). Noise column: same prompt, all 10 pairs of the 5 seeds. Word columns: one word changed, same seed (5 paired comparisons). Determinism check: repeated prediction with identical input and seed gives* $\max |\Delta| = 0$.
+
+<p align="center">
+  <img src="../assets/motion_var.png" width="90%">
+</p>
+
+The first column compares how the model varies depending on the noise for each joint value. The second column, it compared the colour swap and the reference with the same seed for all joints, similarly for the compartment swap and verb swap ("Place" instead of "Put").
+
+The table suggests that the shoulder lift (17.53 ± 4.96), elbow flex (10.09 ± 2.84) and wrist flex (6.11 ± 0.98) joints are influenced by the colour swap. By analyzing the shoulder lift's value, we notice the interval from the colour swap does not overlap the noise one as well as the compartment and verb one. Suggesting the colour has a greater impact on the policy for this joint. Notice that for the colour swap the noise has a greater impact by looking at the standard deviation.
+
+For elbow_flex, changing the colour word moves the joint about 3.5 times more than the meaningless verb change, with no overlap between the two ranges. However, this effect is about the same size as the variation caused by changing the random seed alone, so it cannot be separated from noise.
+
+Similarly, for the wrist flex colour value, we notice the colour swap has more impact than the compartment and verb swap. But the colour swap values and the noise values overlap suggesting the noise is slightly larger than the colour swap values.
+
+In conclusion, the first observation made earlier suggesting that the colour word does not influence the policy's prediction is wrong, the ablation done shows it is not ignored but its effect is comparable to the sampling noise on most joints. Also notice, this ablation was only done on episode 150, frame 150 on 5 different seeds. The results shows the arm could reach further but not that it will reach the red pill.
+
+I created a counterfactual dataset to get a ground truth for every colour in the same scene. For each layout, I recorded 4 episodes with the same pill positions, the same start pose and the same compartment. Only the colour in the task changes. This let me check whether changing the colour word makes the policy move toward the requested pill, or whether it makes the same movement whatever the colour is.
+
+I tested two checkpoints: one trained without the counterfactual data (full_ft_a100) and one trained with it (colour_cf_departure_mix_ft_v2). For each layout, I took one frame from the layout's first episode and gave the policy the same image, the same robot state and the same noise, changing only the colour word. The policy predicts 50 steps of movement, and I kept the arm position at step 36, using the base rotation, shoulder and elbow angles. I compared it with the positions I recorded when I actually went to each pill: the closest one, by Euclidean distance over these three joint angles, counts as the pill the policy chose. Each prediction adds +1 to the cell (colour asked, pill chosen). With 12 layouts, 4 colours and 5 noise seeds, this gives 240 predictions per checkpoint (Figure 1).
+
+<p align="center">
+  <img src="../assets/confusion_matrix_full_ft_a100_chkpt_3joints.png" width="45%">
+  <img src="../assets/confusion_matrix_pill_sorting_colour_cf_departure_mix_ft_v2_chkpt_3joints.png" width="45%">
+</p>
+<p align="center">
+  <em><b>Figure 1.</b> Colour-grounding confusion matrices (colour word asked × pill chosen, 240 predictions each), using the base rotation, shoulder and elbow angles at step 36. Chance level is 25%.
+  <b>Left:</b> checkpoint trained without counterfactual data (<code>full_ft_a100</code>).
+  <b>Right:</b> checkpoint trained with counterfactual data (<code>colour_cf_departure_mix_ft_v2</code>), evaluated on its own training episodes.</em>
+</p>
+
+Both checkpoints stay close to chance level (25%). In both matrices, the rows look alike: the arm goes to roughly the same place whatever colour is asked.
+
+To check whether 30% is really above chance, I used the standard error of a proportion:
+
+$$
+\sigma = \sqrt{\frac{p\,(1-p)}{n}}
+$$
+
+with $p = 0.25$ (chance level). This formula assumes that every prediction is independent. My 240 predictions are not: they come from 48 situations (12 layouts × 4 colours), each repeated with 5 seeds on the same image. I therefore used $n = 48$ rather than $n = 240$, which gives $\sigma = 6.25\%$ (instead of $2.8\%$). The distance from chance is then
+
+$$
+z = \frac{30\% - 25\%}{6.25\%} = 0.8
+$$
+
+so the result lies well within $\pm 2\sigma$ of chance level. There is no evidence that the policy uses the colour word to choose its target, even though the counterfactual checkpoint was evaluated on episodes it was trained on.
+
+Training on the counterfactual data did not fix this. This matches a known weakness of VLA policies: they grasp reliably but fail to select the instructed object ([Emukpere et al., 2026](https://arxiv.org/abs/2602.24143)). I therefore moved target selection out of the policy: a YOLO detector finds the requested pill and masks the others, so the policy only has to grasp.
+
+One last hypothesis was tested. SmolVLA does not learn from whole episodes but from individual frames, sampled at random: each frame is one training example. The decision about which coloured pill to go to is made at the start of an episode, in roughly the first 90 frames (3 s), while grasping, carrying and dropping the pill take several hundred frames. Every episode has a start, but it is short compared with the rest, so only about 17% of the training examples cover the decision moment. Notice that not all of these 90 frames require the colour word because once the arm starts moving, its position already shows the direction, so the true share of decision frames is probably lower. The rest of the episode teaches the policy nothing about the colour word, because once the arm is heading toward a pill, the images and joint values are enough to finish the task. A wrong decision at the start is therefore hard to recover from: the arm keeps going toward the wrong pill.
+
+To give this moment more weight, I oversampled it. In addition to the counterfactual episodes, I added the first 90 frames of each of them three more times, so the model sees every departure four times (the original plus 3 copies). Departure frames went from about 17% of the training examples to about 44%. This adds no new information; it only makes the training push much harder on "go in the right direction for the colour named".
+
+This checkpoint is the one shown on the right of Figure 1, and it still stays close to chance level: even with the decision moment oversampled, the policy did not learn to follow the colour word.
+
+#### Different post-training method 
+
+I wanted to test whether the policy's use of the colour word could be improved by continuing post-training from the previous checkpoint with the LM part of the model unfrozen. In the expert-only run, only the action expert was trained, including the cross-attention projections through which it reads the VLM's keys and values.
+
+For this experiment, the vision encoder was kept frozen while the LM was trained so the LM layers could adapt to the task. However, this method does not allow me to see if the language has improved the policy. Since the LM takes the vision embeddings, both kinds of information are mixed. The image tokens contain only what the frozen vision encoder extracted as well as the text embedding, meaning if colour is lost in the embedding of the vision encoder, it cannot be recovered. But if the policy still fails, it means improving the LM layers on the task's words does not change the ratio colour-noise and colour-verb. Since the vision encoder was frozen, it might be the main suspect.
+
+
+#### Results: LM unfrozen
+
+| Joint | Noise (seed pairs, n=10) | Colour yellow→red (n=5) | Compartment cross→circle (n=5) | Verb Put→Place, control (n=5) |
+|---|---|---|---|---|
+| shoulder_pan  | 4.25 ± 1.08 | 1.27 ± 0.23 | 1.81 ± 0.19 | 0.65 ± 0.10 |
+| shoulder_lift | 6.59 ± 1.96 | **11.91 ± 3.24** | 1.43 ± 0.87 | 4.70 ± 1.37 |
+| elbow_flex    | 8.35 ± 2.23 | 6.97 ± 2.29 | 2.92 ± 0.94 | 3.60 ± 1.19 |
+| wrist_flex    | 7.15 ± 1.88 | 5.72 ± 0.64 | 1.14 ± 0.12 | 1.49 ± 0.13 |
+| wrist_roll    | 6.14 ± 1.52 | 2.16 ± 0.99 | 2.89 ± 0.49 | 1.58 ± 0.22 |
+| gripper       | 0.20 ± 0.05 | 0.11 ± 0.01 | 0.15 ± 0.02 | 0.09 ± 0.01 |
+
+<p align="center">
+  <img src="../assets/motion_var_vlm_unfrozen.png" width="90%">
+</p>
+
+The table suggests that the shoulder lift (11.91 ± 3.24), elbow flex (6.97 ± 2.29) and wrist flex (5.72 ± 0.64) joints are influenced by the colour swap. By analyzing the shoulder lift's value, we notice the interval from the colour swap does not overlap the noise one as well as the compartment and verb one. Suggesting the colour has a real impact on the policy for this joint even for this new post-training method. Notice that for the colour swap the noise has a strong impact by looking at the standard deviation.
+
+For elbow_flex, changing the colour word moves the joint about twice as much as the meaningless verb change and more than the compartment change, although its range slightly overlaps with the verb's. However, this effect is smaller than the variation caused by changing the random seed alone, so it cannot be separated from noise.
+
+For the wrist flex colour value, we notice the colour swap has more impact than the compartment and verb swap. But the colour swap values and the noise values overlap suggesting the noise is slightly larger than the colour swap values.
+
+Now by comparing this method with the previous post-training method, by looking at the different analysis made for the 3 joint values, the result got slightly worse according to the table below. Concluding that this method did not help the model to understand better the colour word.
+
+**Colour-word sensitivity relative to noise and to the control: frozen LM (`pill_sorting_expert_only_A100_big_data`) vs unfrozen LM (`pill_sorting_vlm_unfrozen_A100`), episode 150, frame 150, 5 seeds**
+
+| Joint | colour ÷ noise (frozen) | colour ÷ noise (unfrozen) | colour ÷ verb (frozen) | colour ÷ verb (unfrozen) |
+|---|---|---|---|---|
+| shoulder_lift | 2.28 | 1.81 | 4.18 | 2.53 |
+| elbow_flex    | 1.06 | 0.83 | 3.52 | 1.94 |
+| wrist_flex    | 0.76 | 0.80 | 4.59 | 3.84 |
+
+*Ratio of mean max-over-time |Δ| values from the two result tables. A ratio close to 1 means the colour word is hard to tell apart from seed noise (left columns) or from a meaningless rewording (right columns).*
+
+Since I have two suspects regarding my initial problem: language or vision, the LM post-training would let the LM layers adapt how they combine the words with the image and I'd expect the model to react more to the word swap meaning a ratio that goes up. Since the results show the opposite, fine-tuning the LM did not solve the problem, the suspect might be the frozen vision encoder. 
+
+This reasoning only holds if the cause is either the vision or the language and that there is no third cause. [Emukpere et al., 2026] also mentioned a third problem: layout shortcut where the robot has learned a shortcut according to the layout. I made sure during the recording that the pills were randomly placed. To test this directly: take a frame from the counterfactual dataset (`so101_pill_sorting_colour_cf_v2`) with a prompt asking for the red pill, apply a red-blue swap to this frame, feed it to `pill_sorting_expert_only_A100_big_data` policy with the prompt and the robot state unchanged and compare the policy's prediction for the original and the swapped image to see if the joints value change. First, the swap must have a measurable effect: the difference between the predictions for the original and the swapped image should be larger than $2\sigma$ of the seed noise. Second, to see where the arm goes, I compare the prediction with the recorded counterfactual episodes of the same layout as in Figure 1. If the vision encoder encodes colour, the prediction should be closest to the counterfactual episode of the pill now displayed as red (originally blue). If it does not, the prediction should stay closest to the counterfactual episode of the original red pill.
+
+
+No further experiments were done to solve this open problem. 
+
+As Omaisan & Mohamed [9] showed, the amount of dataset has a strong influence on the vision contribution. The more data, the more the visual information is going to be used. Whereas, less data contributes to a reduction of the vision contribution and more on the proprioception contribution.
+
 ## 4. Conclusion
+
+Despite three experiments, the model struggles to detect the correct colour. [Emukpere et al., 2026] also mentioned this problem in their experiments. To carry on this project, as mentioned earlier, I used a YOLO detector to find the correct pill according to the task and masked the others. Since the model knows how to grasp, the YOLO model and the masking the model ready for testing and evaluating...
+
 ## References
+
+1. https://mujoco.readthedocs.io/en/stable/python.html
+2. https://github.com/google-deepmind/mujoco_menagerie/blob/main/robotstudio_so101/so101.xml
+3. https://huggingface.co/docs/lerobot/en/installation
+4. https://arxiv.org/abs/2506.01844
+5. https://huggingface.co/docs/peft/index
+6. https://huggingface.co/blog/samuellimabraz/peft-methods
+7. https://colab.research.google.com/github/google-deepmind/mujoco/blob/main/python/tutorial.ipynb#scrollTo=slhf39lGxvDI
+
+8. Emukpere, D., Deffayet, R., & Renders, J.-M. (2026). *Robust Skills, Brittle Grounding: Diagnosing Restricted Generalization in Vision-Language Action Policies via Multi-Object Picking*. arXiv:2602.24143. https://arxiv.org/abs/2602.24143
+
+9. Omaisan, A. Y. A., & Mohamed, I. S. (2025). *Towards Accessible Physical AI: LoRA-Based Fine-Tuning of VLA Models for Real-World Robot Control*. arXiv:2512.11921. https://arxiv.org/abs/2512.11921
+
 ## Appendix
+### Prompt instructions
+Prompt instruction for training:
+
+Put the red pill in the circle compartment.
+Put the red pill in the cross compartment.
+Put the red pill in the triangle compartment.
+Put the blue pill in the circle compartment.
+Put the blue pill in the triangle compartment.
+Put the blue pill in the square compartment.
+Put the yellow pill in the cross compartment.
+Put the yellow pill in the triangle compartment.
+Put the yellow pill in the square compartment.
+Put the green pill in the circle compartment.
+Put the green pill in the cross compartment.
+Put the green pill in the square compartment.
+
+Prompt instruction for test:
+
+Put the red pill in the square compartment.
+Put the blue pill in the cross compartment.
+Put the yellow pill in the circle compartment.
+Put the green pill in the triangle compartment.
+
+### Questions for myself
+Q1: The scale problem. Do the numbers.
+
+R1: I will need to measure the pill, compartment and the SO101 gripper maximum opening in mm.
+The pill compartment measures: 10.8 cm de lenght, 4.5 cm de width, 1.5 cm wall height. Each compartement is separated with a distance of 2.5 cm. The pill size: 2 cm de lenght, 0.5 cm de width et 0.5 cm wall height. The max opening of the gripper: 15 cm.
+
+Q2: The grasp. Watch yourself pick up a pill. How many fingers do you use, and how? Then compare that with a two-finger
+  parallel gripper.
+  → What does your retargeting turn a fingertip pinch into? Is "gripper closed" when thumb and index finger touch a good
+  enough rule for a 7 mm object?
+
+R2: Since I will use a leader arm to teleoperate and grab the pill, I won't need to worry about fingers.
+
+Q3: The simulator. Does Mujoco or LIBERO contain a pill organizer, or anything close to one?
+  → If not, what would you have to build, and how hard is it in MuJoCo with simple shapes (cylinders, a grid of boxes)? Does
+  that change your answer to Q2 from last time (LIBERO vs. a simpler sim)?
+
+R3: There is no pill organizer to the best of my knowledge. I will need to construct it. The easiest thing to do is using Mujoco and build it there. I have always wanted to try Mujoco Simulator. Hopefully it won't need to much time, I am aiming at spending no more than a day and half.
+
+Q4: What is one episode? "Sort a whole week" means 7 days × 2–4 times × several pills: a very long horizon.
+  → What's the smallest unit you'd record and evaluate? And how does the robot know what to do: one instruction per pill, or
+  a whole "prescription"?
+
+R4: Not sure how hard this project is going to be for only a week, I will keep it simple so 1 episode represents 1 pill -> right container at the right side. And also for simplicity, I will start by only a day of sorting. If I have time, I will add another day. 
+
+Q5: Generalization with a small dataset. Say you have 3 pill types and 7 compartments.
+  → How many (pill, compartment) combinations is that? Do you need to record all of them? What would it show if the robot
+  succeeded on a combination it never saw during training? (This is likely your answer to Q3 from last time: the thing that
+  makes a reviewer read more carefully.)
+
+R5: According to the task description, the composition is fixed by the description during training. The idea would be to create a small dataset with different combination according to the task description: I will start by one pill, different combination then progressively scale up the number of pills up to 4 with different combinations. The idea is to use at inference the robot trained on a zero shot full new description, recognize the pull and able to place it in the right side of the box.
+
+Imagine 3 pills colours (Red, blue, yellow) and 4 compartments (Morning, Noon, Evening and Night). I will record demos only for the train cells for example for red: Morning(train), Noon(train), Evening(train) and Night(test). During test time, I will give an instruction the robot has never seen before "put the red pill in the night compartment". This will allow me to evaluate if the robot hasn't just memorized the motion but understood red and night.
