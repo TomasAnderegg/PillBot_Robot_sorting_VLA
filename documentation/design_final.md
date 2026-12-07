@@ -186,11 +186,7 @@ Each (colour, compartment) combination is a cell. For each colour, one cell is h
 
 #### Recording plan:
 
-- For each train cell (e.g., "Put the red pill in the circle compartment."), I recorded 25 episodes, each with the pill at a random position in the area. This gives 3 x 25 = 75 episodes per colour and with 4 colours, 4 x 75 = 300 training episodes. At 14.7s per episode, the dataset lasts about 1h13.
-- The order of the 4 episodes within a round is random, so that the robot does not learn a rule about the order of the pills. The starting position of the robot has been randomized around the folded pose to avoid the folded pose problem.
-- Instead of recording consequently every task at once. I recorded every task consequently so I can a lighting of the environment evenly distributed.
-- Recorded episode where a pill is already inside a compartment but not the one on the task.
-- Recorded episode to simulate failure and recover from them
+
 
 ## Post-training:
 
@@ -469,7 +465,12 @@ Q5: Generalization with a small dataset. Say you have 3 pill types and 7 compart
 R5: According to the task description, the composition is fixed by the description during training. The idea would be to create a small dataset with different combination according to the task description: I will start by one pill, different combination then progressively scale up the number of pills up to 4 with different combinations. The idea is to use at inference the robot trained on a zero shot full new description, recognize the pull and able to place it in the right side of the box.
 
 Imagine 3 pills colours (Red, blue, yellow) and 4 compartments (Morning, Noon, Evening and Night). I will record demos only for the train cells for example for red: Morning(train), Noon(train), Evening(train) and Night(test). During test time, I will give an instruction the robot has never seen before "put the red pill in the night compartment". This will allow me to evaluate if the robot hasn't just memorized the motion but understood red and night.
-
+## PHASE 2 Scratch
+- For each train cell (e.g., "Put the red pill in the circle compartment."), I recorded 25 episodes, each with the pill at a random position in the area. This gives 3 x 25 = 75 episodes per colour and with 4 colours, 4 x 75 = 300 training episodes. At 14.7s per episode, the dataset lasts about 1h13.
+- The order of the 4 episodes within a round is random, so that the robot does not learn a rule about the order of the pills. The starting position of the robot has been randomized around the folded pose to avoid the folded pose problem.
+- Instead of recording consequently every task at once. I recorded every task consequently so I can a lighting of the environment evenly distributed.
+- Recorded episode where a pill is already inside a compartment but not the one on the task.
+- Recorded episode to simulate failure and recover from them
 ## Annexe
 Prompt instruction for training:
 
