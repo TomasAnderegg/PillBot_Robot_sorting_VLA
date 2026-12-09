@@ -1,0 +1,20 @@
+--- OCR
+Dr méd. Jean Dupont
+Spécialiste FMH en médecine interne
+Avenue de la Gare 10, 1003 Lausanne
+Lausanne, le 12.11.2026
+Patient : M. Test
+ORDONNANCE
+Amoxicilline 500 mg
+1-0-0-0 pendant 7 jours
+Ibuproféne 400 mg
+1 cp a midi
+Calcimagon 500 mg
+1 comprimé le soir
+Nastizol
+1 cp au coucher
+Signature
+--- errors
+
+--- warnings
+

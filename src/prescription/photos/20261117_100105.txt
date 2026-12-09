@@ -1,0 +1,20 @@
+--- OCR
+Dr X
+Specialist in internal medicine FMH
+Avenue de la Gare 10, 1003 Lausanne
+Lausanne, 16.11.2026
+Patient: Jean Dupont
+PRESCRIPTION
+Amoxicillin 500 mg
+1-0-0-0 for 7 days
+Ibuprofen 400 mg
+1 tablet at noon
+Calcimagon 500 mg
+1 tablet in the evening
+Nastizol
+1 tablet at night
+Signature
+--- errors
+
+--- warnings
+only 3/4 readings of the photo agree: check the table carefully

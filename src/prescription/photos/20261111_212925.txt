@@ -1,0 +1,29 @@
+--- OCR
+‘ My _rolloutpy 5
+as! mets. uP
+Pillmasking.py 4 ee
+SE Gite p 4
+Dr méd. Jean Dupont
+Spécialiste FMH en médecine interne
+Aue du Midi 12, 1003 Lausanne
+Lausanne, le 11.11.2026
+Patient : M. Test
+ORDONNANCE
+Amoxicilline 500 mg
+1-0-1-0 pendant 7 jours
+Calcimagon 500 mg
+2 compnmes € matin
+Brufen 400 mg
+| “Oo € coucnel
+pn au u
+erminal Ports MEMORY
+mnt/c/users/tig29/Docunents/Tomas/Projets/Lerobot/prescription$ python phone_app-Py „-share --password XXX
+http://192.168.1.114:7860 (not 9.9.9.0)
+NE)
+real) the
+--- errors
+ibu: no dosage found (expected 1-0-1-0 or 'matin et soir')
+ibu: 0 pills in every compartment
+--- warnings
+ignored a line with a time of day: 'Aue du Midi 12, 1003 Lausanne' (check no drug is missing)
+never seen in training (generalisation cell): 'Put the cal pill in the circle compartment.'

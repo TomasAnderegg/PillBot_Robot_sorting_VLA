@@ -1,0 +1,74 @@
+{
+  "id": "20261112_104302",
+  "items": [
+    {
+      "pill": "amox",
+      "morning": 1,
+      "noon": 0,
+      "evening": 0,
+      "night": 0
+    },
+    {
+      "pill": "ibu",
+      "morning": 0,
+      "noon": 1,
+      "evening": 0,
+      "night": 0
+    },
+    {
+      "pill": "cal",
+      "morning": 0,
+      "noon": 0,
+      "evening": 1,
+      "night": 0
+    },
+    {
+      "pill": "nast",
+      "morning": 0,
+      "noon": 0,
+      "evening": 0,
+      "night": 1
+    }
+  ],
+  "tasks": [
+    {
+      "task": "Put the amox pill in the circle compartment.",
+      "pill": "amox",
+      "slot": "morning"
+    },
+    {
+      "task": "Put the ibu pill in the cross compartment.",
+      "pill": "ibu",
+      "slot": "noon"
+    },
+    {
+      "task": "Put the cal pill in the triangle compartment.",
+      "pill": "cal",
+      "slot": "evening"
+    },
+    {
+      "task": "Put the nast pill in the square compartment.",
+      "pill": "nast",
+      "slot": "night"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "ocr_lines": [
+    "Dr méd. Jean Dupont",
+    "Spécialiste FMH en médecine interne",
+    "Avenue de la Gare 10, 1003 Lausanne",
+    "Lausanne, le 12.11.2026",
+    "Patient : M. Test",
+    "ORDONNANCE",
+    "Amoxicilline 500 mg",
+    "1-0-0-0 pendant 7 jours",
+    "ibuproféne 400 mg",
+    "1 cp a midi",
+    "Calcimagon 500 mg",
+    "1 comprimé le soir",
+    "Nastizol",
+    "1 cp au coucher"
+  ],
+  "ok": true
+}

@@ -1,0 +1,22 @@
+{
+  "state": "finished",
+  "message": "all 4 pills placed",
+  "tasks": [
+    {
+      "task": "Put the amox pill in the circle compartment.",
+      "state": "done"
+    },
+    {
+      "task": "Put the ibu pill in the cross compartment.",
+      "state": "done"
+    },
+    {
+      "task": "Put the cal pill in the triangle compartment.",
+      "state": "done"
+    },
+    {
+      "task": "Put the nast pill in the square compartment.",
+      "state": "done"
+    }
+  ]
+}
