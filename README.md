@@ -67,7 +67,7 @@ For over 10 years, I have lived with my aunt, who is disabled and epileptic. My 
 | Training | Google Colab, A100 (see report for more details) |
 
 ## Repository structure
-
+```
 .
 ├── src/
 │   ├── post_train.ipynb             # Datasets, mixes and SmolVLA post-training (Colab)
