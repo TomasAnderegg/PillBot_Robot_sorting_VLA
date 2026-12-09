@@ -252,3 +252,12 @@ MUJOCO_LOG.TXT
 src/pill_masking_artisanal/eval_plan.csv
 src/pill_masking_artisanal/eval_layouts.csv
 src/pill_masking_artisanal/layouts/
+
+# README images
+!assets/*.png
+
+# Runtime files of the prescription app
+src/prescription/queue/
+src/prescription/photos/
+src/prescription/.gradio/
+src/MJDATA.TXT

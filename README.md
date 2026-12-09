@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/cover_robot_vla_PillBot.png" alt="The SO-101 arm next to the pill organizer, with coloured Lego bricks and real pills on the mat" width="560">
+  <img src="assets/cover_robot_vla_PillBot.png" alt="The SO-101 arm next to the pill organizer, with coloured Lego bricks and real pills on the mat" width="519">
 </p>
 
 ---

@@ -31,9 +31,7 @@ class_frames = Counter()
 
 TASK_PILL = None            
 MASKING = "yolo" 
-SAVE_EVERY = 10
-SAVE_DIR = r"C:\Users\tjga9\Documents\Tomas\Projets\LeRobot\yolo_dagger_frames"
-os.makedirs(SAVE_DIR, exist_ok=True)
+
 
 TASK_COLOUR = None
 PILL_TO_COLOUR = {"amox": "red", "cal": "blue", "nast": "yellow", "ibu": "green"}
@@ -51,7 +49,7 @@ def get_masked_observation(self) -> dict[str, Any]:
     if result.boxes.id is not None:      # at least one pill tracked in this frame
         count_detections(result)
 
-    obs["front"] = frame_mask(coloured_img, TASK_COLOUR)                               
+        obs["front"] = frame_mask(coloured_img, TASK_COLOUR, simu=False)                            
     return obs
         
 #Monkey patch    
@@ -126,13 +124,8 @@ def main():
             print("Task sent to SmolVLA:", sys.argv[i])
 
     # lerobot_main()
-    global TASK_PILL
-    TASK_PILL = [pill for pill, colour in PILL_TO_COLOUR.items() if colour == TASK_COLOUR][0]
-    try:
-        lerobot_main()
-    finally:
-        # print_detection_stats()      # printed even after Ctrl+C or a crash
-        pass
+
+    lerobot_main()
 
             
 
