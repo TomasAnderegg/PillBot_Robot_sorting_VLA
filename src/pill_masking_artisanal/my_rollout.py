@@ -51,7 +51,7 @@ def get_masked_observation(self) -> dict[str, Any]:
     else:                            #"hsv": coloured bricks, HSV masking only
         coloured_img = obs["front"]
 
-    obs["front"] = frame_mask(coloured_img, TASK_COLOUR)
+    obs["front"] = frame_mask(coloured_img, TASK_COLOUR, simu=False)
     return obs
         
 #Monkey patch    
