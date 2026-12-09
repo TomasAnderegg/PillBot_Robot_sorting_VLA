@@ -68,7 +68,6 @@ For over 10 years, I have lived with my aunt, who is disabled and epileptic. My 
 
 ## Repository structure
 
-```
 .
 ├── src/
 │   ├── post_train.ipynb             # Datasets, mixes and SmolVLA post-training (Colab)
@@ -76,15 +75,26 @@ For over 10 years, I have lived with my aunt, who is disabled and epileptic. My 
 │   ├── yolo_post_train.ipynb        # YOLO pill detector training
 │   ├── eval.py                      # Closed-loop evaluation in MuJoCo
 │   ├── transfer.py, utils.py        # Real ↔ MuJoCo joint conversions and calibration
-│   ├── random_pill_pos.py           # Random pill layouts in simulation
-│   └── pill_masking_artisanal/
-│       ├── my_rollout.py            # Real-robot rollout with --masking=none/hsv/yolo
-│       ├── pill_masking.py          # YOLO colour boxes + HSV masking
-│       └── eval_robot.py            # Real-robot evaluation: plan, run, log results
+│   ├── random_pill_pos.py           # Random pill layouts in simulation (Claude)
+│   ├── pill_masking_artisanal/
+│   │   ├── my_rollout.py            # Real-robot rollout with YOLO masking
+│   │   ├── pill_masking.py          # YOLO colour boxes + HSV masking
+│   │   └── eval_robot.py            # Real-robot evaluation: plan, run, log results (Claude)
+│   └── prescription/                # Prescription → robot tasks (Claude)
+│       ├── phone_app.py             # Phone page (Gradio): photo, table to check, Confirm; starts the robot loop
+│       ├── read_photo.py            # Photo → text (Tesseract OCR)
+│       ├── prescription_parser.py   # Text → one task per pill, with the safety checks
+│       ├── queue_files.py           # queue/ folder shared by the phone app and the robot
+│       ├── robot_queue.py           # Robot loop: runs my_rollout.py once per pill
+│       ├── test_prescription.py     # 27 tests: what must be read, what must be refused
+│       ├── sample_prescription.jpg  # Fake prescription to try the app
+│       └── README.md                # How to run the app, safety rules
 ├── scene/                           # MuJoCo XML: SO-101, table, pill organizer, pills
 ├── documentation/design_final.md    # Full report: method, calibration, experiments
-└── assets/                          # Images and GIFs used in the README
+└── assets/                          # Images used in this README
 ```
+
+*(Claude)*: code written by Claude from my design and specifications.
 
 ## Quick start
 

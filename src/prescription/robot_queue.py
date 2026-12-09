@@ -31,7 +31,8 @@ import queue_files
 DRY_RUN = "--dry" in sys.argv
 
 MY_ROLLOUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pill_masking_artisanal", "my_rollout.py")
-POLICY_PATH = "TomasAnderegg/pill_sorting_medoc_dagger_mix_v1_model"     # TODO: the checkpoint you run with my_rollout.py
+# POLICY_PATH = "TomasAnderegg/pill_sorting_medoc_dagger_mix_v1_model"   
+POLICY_PATH = "TomasAnderegg/pill_sorting_medoc_dagger_mix_v2_model"
 DURATION_S = 60        # one pill = one episode (~15-45 s); the rollout stops after this
 MAX_PLAN_AGE_S = 60   # a plan confirmed more than 2 min ago is too old to start
 SHOW_RERUN = True      # --display_data=true: Rerun viewer of what the policy sees

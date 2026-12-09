@@ -20,16 +20,17 @@ import os
 
 import time
 
-RUN_ID = time.strftime("%Y%m%d_%H%M%S")    # e.g. "20261109_134012", computed ONCE when the script starts
+RUN_ID = time.strftime("%Y%m%d_%H%M%S")  
 
-frame_count = 0             # frames seen by YOLO in this episode
-frames_with_pill = 0        # frames where YOLO found at least one pill
-frames_target_seen = 0      # ... where at least one box has the target class (raw YOLO)
-frames_target_locked = 0    # ... where the locked target (after votes) is visible = what SmolVLA gets
-frames_target_twice = 0     # ... where 2+ boxes have the target class: a confusion (only 1 target pill)
-class_frames = Counter()    # in how many frames each class was detected
-TASK_PILL = None            # e.g. "amox", set in main()
+frame_count = 0             
+frames_with_pill = 0        
+frames_target_seen = 0      
+frames_target_locked = 0    
+frames_target_twice = 0     
+class_frames = Counter()   
 
+TASK_PILL = None            
+MASKING = "yolo" 
 SAVE_EVERY = 10
 SAVE_DIR = r"C:\Users\tjga9\Documents\Tomas\Projets\LeRobot\yolo_dagger_frames"
 os.makedirs(SAVE_DIR, exist_ok=True)
@@ -50,11 +51,11 @@ def get_masked_observation(self) -> dict[str, Any]:
     if result.boxes.id is not None:      # at least one pill tracked in this frame
         count_detections(result)
 
-    obs["front"] = frame_mask(coloured_img, TASK_COLOUR,simu=False)                               
+    obs["front"] = frame_mask(coloured_img, TASK_COLOUR)                               
     return obs
         
 #Monkey patch    
-ThreadSafeRobot.get_observation = get_masked_observation
+# ThreadSafeRobot.get_observation = get_masked_observation
 
 # model = YOLO(r"C:\Users\tjga9\Documents\Tomas\Projets\LeRobot\yolo_runs\yolo11n_medoc_v2\weights\best.pt")
 model = YOLO(r"C:\Users\tjga9\Documents\Tomas\Projets\LeRobot\yolo_runs\yolo11s_medoc_v3\weights\best.pt")
@@ -105,7 +106,17 @@ def detect_colour_from_task(argument):
 
 
 def main():
-    
+    global MASKING
+    for arg in sys.argv:
+        if arg.startswith("--masking="):
+            MASKING = arg.split("=", 1)[1]
+    sys.argv = [arg for arg in sys.argv if not arg.startswith("--masking=")]   # LeRobot doesn't know this flag
+    if MASKING not in ("yolo", "hsv", "none"):
+        raise ValueError(f"--masking must be yolo, hsv or none, not {MASKING!r}")
+    if MASKING != "none":
+        ThreadSafeRobot.get_observation = get_masked_observation   # the monkey patch, moved here
+    print("Masking:", MASKING)
+
     global TASK_COLOUR
     TASK_COLOUR = detect_colour_from_task(sys.argv)
     for i, arg in enumerate(sys.argv):

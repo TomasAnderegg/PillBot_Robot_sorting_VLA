@@ -247,3 +247,8 @@ MUJOCO_LOG.TXT
 # MuJoCo scene (SO-101 from MuJoCo Menagerie, Apache-2.0)
 !scene/*.xml
 !scene/assets/*.stl
+
+# Evaluation files generated at the robot
+src/pill_masking_artisanal/eval_plan.csv
+src/pill_masking_artisanal/eval_layouts.csv
+src/pill_masking_artisanal/layouts/
