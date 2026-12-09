@@ -255,6 +255,8 @@ src/pill_masking_artisanal/layouts/
 
 # README images
 !assets/*.png
+!assets/*.gif
+!assets/*.jpeg
 
 # Runtime files of the prescription app
 src/prescription/queue/

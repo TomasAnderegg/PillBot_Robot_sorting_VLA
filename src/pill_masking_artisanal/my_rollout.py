@@ -41,15 +41,17 @@ original_get_observation = ThreadSafeRobot.get_observation #returns a dict with 
 
 def get_masked_observation(self) -> dict[str, Any]:
     obs = original_get_observation(self)
-    
-    image_bgr = cv2.cvtColor(obs["front"], cv2.COLOR_RGB2BGR)
 
-    result = model.track(image_bgr, conf=0.25, agnostic_nms=True, persist=True, verbose=False)[0]
-    coloured_img = colour_boxes(obs["front"], result, target_colour=TASK_COLOUR)
-    if result.boxes.id is not None:      # at least one pill tracked in this frame
-        count_detections(result)
+    if MASKING == "yolo":            #Real pills: YOLO paints the boxes, then HSV masking
+        image_bgr = cv2.cvtColor(obs["front"], cv2.COLOR_RGB2BGR)
+        result = model.track(image_bgr, conf=0.25, agnostic_nms=True, persist=True, verbose=False)[0]
+        coloured_img = colour_boxes(obs["front"], result, target_colour=TASK_COLOUR)
+        if result.boxes.id is not None:
+            count_detections(result)
+    else:                            #"hsv": coloured bricks, HSV masking only
+        coloured_img = obs["front"]
 
-        obs["front"] = frame_mask(coloured_img, TASK_COLOUR, simu=False)                            
+    obs["front"] = frame_mask(coloured_img, TASK_COLOUR)
     return obs
         
 #Monkey patch    
