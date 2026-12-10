@@ -1,12 +1,22 @@
-# PillBot: teaching a low-cost robot arm to fill my aunt's pill organizer
+# PillBot: 
 
-<p align="center">
-  <b>Can a low-cost robot arm sort pills into a pill organizer from a photo of a prescription? And does a VLA really listen to which pill you ask for?</b>
-</p>
+What if Physical AI could find its way into our everyday lives, beyond factories and industrial applications ?
 
-<p align="center">
-  <i>Spoiler: the robot learns to grasp a pill and drop it in the right compartment... but it ignores which pill you name. Hiding the other pills from its camera fixes that.</i>
-</p>
+My goal was to help my mom sort my aunt's weekly medication into a pill organizer. With an SO-101 robotic arm and some hardware at my disposal, I decided to turn this into an opportunity to deepen my knowledge and put several areas of Robot Learning into practice.
+
+PillBot is an end-to-end application built with the [LeRobot](https://github.com/huggingface/lerobot) framework, exploring:
+
+- **Teleoperation** for collecting demonstrations
+- **Imitation learning**
+- **Vision-Language-Action models** (SmolVLA) and **fine-tuning**
+- **DAgger** for iterative policy correction
+- **MuJoCo simulation**
+
+Getting a robot to pick up a pill is one thing. Getting it to understand *which* pill it should pick, and reliably place it in the right compartment, is another.
+
+Through countless experiments, unexpected behaviors and failed attempts, I got to explore the challenges of bringing learning-based robotics from theory to physical interaction. The result is a small but meaningful application of Robot Learning in everyday life, and a project that taught me as much about understanding failures as it did about building working systems.
+
+
 
 <p align="center">
   🎬 <a href="https://drive.google.com/drive/folders/1Qt-5gG7LgJiTcgfU9urBh9rT0ObvU2n1?usp=sharing">Videos</a> &nbsp;|&nbsp;
@@ -35,7 +45,7 @@ For over 10 years, I have lived with my aunt, who is disabled and epileptic. My 
   <img src="assets/robot_vla_pipeline.png" alt="Pipeline: prescription photo, Tesseract OCR and parser with user validation produce the instructions; YOLO masks the camera observations; SmolVLA outputs the actions for the SO-101 arm" width="100%">
 </p>
 
-## Results
+## Results (updated soon)
 
 **Real robot, 12 trials per configuration** (training tasks only, same pill positions for every configuration). The evaluation is still running, towards 24 trials per configuration.
 
