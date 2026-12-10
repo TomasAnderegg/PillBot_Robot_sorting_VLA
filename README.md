@@ -19,7 +19,7 @@ Through countless experiments, unexpected behaviors and failed attempts, I got t
 
 
 <p align="center">
-  🎬 <a href="https://drive.google.com/drive/folders/1Qt-5gG7LgJiTcgfU9urBh9rT0ObvU2n1?usp=sharing">Videos</a> &nbsp;|&nbsp;
+  🎬 <a href="https://www.instagram.com/tomgareg/">Videos</a> &nbsp;|&nbsp;
   🤗 <a href="https://huggingface.co/TomasAnderegg/pill_sorting_full_ft_a100_v3_dagger60">Best model</a> &nbsp;|&nbsp;
   🤗 <a href="https://huggingface.co/datasets/TomasAnderegg/pill_sorting_big_datav3_dagger_60">Dataset</a> &nbsp;|&nbsp;
   📄 <a href="documentation/design_final.md">Full report (design_final.md)</a>
